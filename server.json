@@ -4,12 +4,28 @@
   "title": "B3IQ Platform",
   "description": "Sandboxes, headless browsers, render, routines, action packs, and inference for AI agents.",
   "websiteUrl": "https://b3iq.org/platform",
-  "version": "0.3.12",
+  "icons": [
+    {
+      "src": "https://b3iq.org/brand/kit/b3iq-app-icon-256.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "256x256"
+      ]
+    },
+    {
+      "src": "https://b3iq.org/brand/kit/b3iq-app-icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "version": "0.3.13",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@b3iq/mcp",
-      "version": "0.3.12",
+      "version": "0.3.13",
       "transport": {
         "type": "stdio"
       },

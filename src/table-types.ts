@@ -56,6 +56,8 @@ export interface McpTableTool {
   description: string;
   annotations: ToolAnnotations;
   inputSchema: JsonSchemaObject;
+  /** Short text per argument, for the compact tools/list (compact.ts). Every argument of a core tool has one. */
+  briefs?: Readonly<Record<string, string>>;
   /** The operation the tool calls (operationId in the API's specification). */
   operationId: string;
   method: string;

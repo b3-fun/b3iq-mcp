@@ -65,6 +65,8 @@ export interface ToolDef {
   title: string;
   description: string;
   inputSchema: JsonSchemaObject;
+  /** Short text per argument for the compact tools/list (compact.ts); a pack action or a routine has none. */
+  briefs?: Readonly<Record<string, string>>;
   annotations: ToolAnnotations;
   /** Where a tool beside the table comes from: a pack action (its ref) or a published routine (its name). */
   source?: { kind: "action"; ref: string } | { kind: "routine"; name: string };
@@ -206,6 +208,7 @@ function tableTool(t: McpTableTool): ToolDef {
     title: t.title,
     description: t.description,
     inputSchema: t.inputSchema,
+    ...(t.briefs ? { briefs: t.briefs } : {}),
     annotations: t.annotations,
     ...(t.meta ? { meta: t.meta } : {}),
     call: (b3, args, ctx) => runTool(t, args, ioFor(b3, ctx), ctx),
