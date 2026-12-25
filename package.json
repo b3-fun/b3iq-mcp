@@ -1,6 +1,6 @@
 {
   "name": "@b3iq/mcp",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "mcpName": "org.b3iq/platform",
   "description": "The B3IQ Platform MCP server over stdio (b3iq-mcp), and the shared MCP tool table both Platform MCP servers serve: browsers, render, infer, sandboxes, routines and actions as tools.",
   "license": "Apache-2.0",
@@ -45,7 +45,7 @@
     "start": "node bin/b3iq-mcp.js"
   },
   "dependencies": {
-    "@b3iq/sdk": "0.3.12"
+    "@b3iq/sdk": "0.3.13"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

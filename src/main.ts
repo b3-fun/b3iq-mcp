@@ -54,7 +54,7 @@ export async function main(argv: string[]): Promise<number> {
           "flag,... also lists the tools of preview operations behind those feature flags (B3IQ_MCP_PREVIEW);\n" +
           "the API answers 404 feature_not_enabled unless the flag is on for your organization. --tools\n" +
           "vision_scrape,sandbox_exec lists and serves only those tools (B3IQ_MCP_TOOLS). tools/list sends compact\n" +
-          "schemas (types, enums, required; a refused call quotes the full description); --detail full sends the\n" +
+          "schemas (types, enums, required, a short text; a refused call quotes the full one); --detail full sends the\n" +
           "full ones (B3IQ_MCP_DETAIL). Credentials: B3IQ_API_KEY (fallback B3OS_API_KEY), else the key\n" +
           "`b3iq inference key-save` saved (~/.b3iq/api-key; on a developer's machine, for https://api.b3iq.org\n" +
           "only; never the key `b3iq login` saves).\n",

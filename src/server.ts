@@ -24,7 +24,23 @@ export const LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-
 const META_VERSION = "io.modelcontextprotocol/protocolVersion";
 const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
 
-export const SERVER_INFO = { name: "b3iq", title: "B3IQ", version: "0.3.12" };
+export const SERVER_INFO = { name: "b3iq", title: "B3IQ", version: "0.3.13" };
+const icon = (size: number) => ({
+  src: `https://b3iq.org/brand/kit/b3iq-app-icon-${size}.png`,
+  mimeType: "image/png",
+  sizes: [`${size}x${size}`],
+});
+/** SERVER_INFO with our site and logo, for the answers that introduce the server; every other answer repeats only SERVER_INFO. */
+export const SERVER_PROFILE = {
+  ...SERVER_INFO,
+  websiteUrl: "https://b3iq.org/platform",
+  icons: [icon(256), icon(512)],
+};
+/** What `initialize` says about the server: a title since 2025-06-18, a site and icons since 2025-11-25. */
+const serverInfoFor = (version: string) => {
+  if (version >= "2025-11-25") return SERVER_PROFILE;
+  return version >= "2025-06-18" ? SERVER_INFO : { name: SERVER_INFO.name, version: SERVER_INFO.version };
+};
 
 /** MCP log levels, most verbose first (RFC 5424 severities). */
 const LOG_LEVELS: readonly string[] = ["debug", "info", "notice", "warning", "error", "critical", "alert", "emergency"];
@@ -152,7 +168,7 @@ export interface McpServerOptions {
   unresolvedPacks?: readonly string[];
   /**
    * How tools/list writes input schemas (compact.ts): `compact` (the default) keeps names, types,
-   * enums, requiredness and object arguments' first sentence; `full` lists the table's schemas as they are. Calls
+   * enums, requiredness and each argument's short text (`briefs`); `full` lists the table's schemas as they are. Calls
    * are always checked against the full schema.
    */
   detail?: "compact" | "full";
@@ -496,7 +512,8 @@ export class McpServer {
     const r: Record<string, unknown> = {
       resultType: "complete",
       ...result,
-      _meta: { ...((result._meta as object | undefined) ?? {}), [META_SERVER_INFO]: SERVER_INFO },
+      // server/discover names the server itself, with its logo.
+      _meta: { [META_SERVER_INFO]: SERVER_INFO, ...((result._meta as object | undefined) ?? {}) },
     };
     if (cacheable) {
       r.ttlMs = this.ttlMs;
@@ -537,7 +554,7 @@ export class McpServer {
             prompts: { listChanged: false },
             ...(this.mayWarn ? { logging: {} } : {}),
           },
-          serverInfo: version >= "2025-06-18" ? SERVER_INFO : { name: SERVER_INFO.name, version: SERVER_INFO.version },
+          serverInfo: serverInfoFor(version),
           instructions: instructionsWith(this.unresolved),
         };
       }
@@ -548,7 +565,7 @@ export class McpServer {
           supportedVersions: [...MODERN_VERSIONS, ...LEGACY_VERSIONS],
           // Logging is deprecated in 2026-07-28; a modern request asks for log messages with `logLevel`.
           capabilities: { tools: {}, prompts: {} },
-          _meta: { [META_SERVER_INFO]: SERVER_INFO },
+          _meta: { [META_SERVER_INFO]: SERVER_PROFILE },
           instructions: instructionsWith(this.unresolved),
           ttlMs: this.ttlMs,
           cacheScope: this.mayWarn ? "private" : "public",
@@ -584,7 +601,7 @@ export class McpServer {
               name: t.name,
               ...(newer ? { title: t.title } : {}),
               description: t.description,
-              inputSchema: this.detail === "full" ? t.inputSchema : compactSchema(t.inputSchema),
+              inputSchema: this.detail === "full" ? t.inputSchema : compactSchema(t.inputSchema, t.briefs),
               // A client that reads the tool's own title (2025-06-18 on) gets no second copy in the annotations.
               annotations: newer && this.detail !== "full" ? withoutTitle(t.annotations) : t.annotations,
               ...(t.meta ? { _meta: t.meta } : {}),

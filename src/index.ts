@@ -18,6 +18,7 @@ export {
   type PaymentHandoffLink,
   type PaymentHandoffRequestContext,
   SERVER_INFO,
+  SERVER_PROFILE,
 } from "./server.ts";
 export { defaultClient, type StdioOptions, savedKey, serveStdio, storedLogin } from "./stdio.ts";
 export {

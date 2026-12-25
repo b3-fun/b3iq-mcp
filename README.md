@@ -99,7 +99,7 @@ docker run -i --rm -e B3IQ_API_KEY b3iq-mcp
 | `src/table.gen.ts` | Every tool's name, description and arguments, generated from our API's specification |
 | `src/table.ts`, `src/handlers/` | How each tool calls the API and words its answer |
 
-We update this repository with each release of [`@b3iq/mcp`](https://www.npmjs.com/package/@b3iq/mcp). The code here is version 0.3.12. Found a problem? [Open an issue](https://github.com/b3-fun/b3iq-mcp/issues).
+We update this repository with each release of [`@b3iq/mcp`](https://www.npmjs.com/package/@b3iq/mcp). The code here is version 0.3.13. Found a problem? [Open an issue](https://github.com/b3-fun/b3iq-mcp/issues).
 
 ## License
 

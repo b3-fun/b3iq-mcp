@@ -20,7 +20,7 @@
       "name": "vision_scrape",
       "group": "core",
       "title": "Scrape a web page",
-      "description": "Fetch one URL and return its main content as Markdown (or html, text, links, a screenshot, or JSON filled from a schema by the node's model). Answers from the cache when a fresh copy exists, uses a plain HTTP fetch when that is enough, and a real browser when the page needs JavaScript.",
+      "description": "Read one web page as Markdown (links, HTML or JSON by schema on request), after a line with HTTP status, final URL and cache state. Pages that need JavaScript open in a real browser. For many pages use vision_crawl, for a site's URLs vision_map, to click or type vision_act, for a picture render_screenshot, for a PDF's tables or scans parse_document. A login wall or error page comes back with a note; too slow a page fails with scrape_timeout.",
       "annotations": {
         "title": "Scrape a web page",
         "readOnlyHint": true,
@@ -70,7 +70,8 @@
             "type": "integer",
             "minimum": 1000,
             "maximum": 60000,
-            "default": 30000
+            "default": 30000,
+            "description": "Time for the whole scrape, `wait_for_ms` and a browser render included. A scrape that runs out answers `504 scrape_timeout` and is not billed."
           },
           "profile": {
             "type": "string",
@@ -111,6 +112,21 @@
         "required": ["url"],
         "additionalProperties": false
       },
+      "briefs": {
+        "url": "Page to read, http or https.",
+        "formats": "Default ['markdown']; json is filled by a model, see json.",
+        "only_main_content": "Default true: without menus, header and footer.",
+        "engine": "auto (default) uses a browser if needed, fetch never, browser always.",
+        "wait_for_ms": "Extra wait before reading, 0-30000, default 0; needs engine browser.",
+        "max_age_ms": "Oldest cached copy to accept, default 172800000 (2 days); 0: live.",
+        "timeout_ms": "Limit for the whole call, 1000-60000, default 30000.",
+        "profile": "Saved browser profile, to read the page signed in.",
+        "mobile": "true loads it as a phone (default false).",
+        "json": "{schema: JSON Schema to fill, prompt: guidance}, for the format json.",
+        "respect_robots": "true refuses a URL robots.txt disallows (default false).",
+        "auth": "Sign in with stored secrets: {profile}, {login: {connection: 'conn_…'}}, {cookies: [{name, connection}]} or {headers: {Name: {connection}}}. Not with profile.",
+        "max_chars": "Cut the text here, default 100000, at least 1000."
+      },
       "operationId": "visionScrape",
       "method": "POST",
       "path": "/v1/vision/scrape",
@@ -145,7 +161,7 @@
       "name": "vision_map",
       "group": "core",
       "title": "List a site's URLs",
-      "description": "Discover the URLs of a site from its links and sitemaps, optionally ordered by relevance to a search phrase.",
+      "description": "List a site's URLs, one per line with known titles, from its start page's links and its sitemaps. It reads no page text: to read many pages use vision_crawl, which finds them itself, to read one vision_scrape. Returns 200 URLs at most unless limit says more. Behind a login or CAPTCHA you get only what the sitemaps list. Billed as one page.",
       "annotations": {
         "title": "List a site's URLs",
         "readOnlyHint": true,
@@ -187,6 +203,14 @@
         "required": ["url"],
         "additionalProperties": false
       },
+      "briefs": {
+        "url": "The site's start page, http or https.",
+        "search": "Sorts the list: best matches for it first.",
+        "limit": "Most URLs, 1-5000, default 200.",
+        "include_subdomains": "Default true: also blog.example.com and the like.",
+        "sitemap": "include (default): links and sitemaps; skip: links only; only: sitemaps only.",
+        "respect_robots": "true refuses a start URL robots.txt disallows (default false)."
+      },
       "operationId": "visionMap",
       "method": "POST",
       "path": "/v1/vision/map",
@@ -207,7 +231,7 @@
       "name": "vision_crawl",
       "group": "core",
       "title": "Crawl a site",
-      "description": "Crawl a site breadth first from a URL (links and sitemaps, at most 500 pages) and return the pages as Markdown. Waits up to wait_s seconds; if the crawl is still running, call again with job_id.",
+      "description": "Read many pages of a site in one call: follows links and sitemaps from url and returns each page as Markdown, 100,000 characters in all. vision_map only lists URLs and isn't needed first; vision_scrape reads one page. Stays in url's folder: x.com/docs/ reads /docs/, x.com/docs the whole site. A job: if not done after wait_s, call again with its id as job_id. One crawl at a time; each page is billed.",
       "annotations": {
         "title": "Crawl a site",
         "readOnlyHint": true,
@@ -283,6 +307,19 @@
         },
         "additionalProperties": false
       },
+      "briefs": {
+        "url": "Start page; end a folder with /. Not with job_id.",
+        "limit": "Most pages, 1-500, default 20.",
+        "max_depth": "Most link steps from url, 0-20, default 5.",
+        "include_paths": "Only URL paths that match one of these regexes, such as '^/guides/'.",
+        "exclude_paths": "Skip URL paths that match one of these regexes.",
+        "crawl_entire_domain": "true also leaves url's folder, on the same host (default false).",
+        "allow_subdomains": "true also follows links to subdomains (default false).",
+        "respect_robots": "true obeys robots.txt and its Crawl-delay (default false).",
+        "job_id": "crawl_ id from an earlier call: waits, returns its pages.",
+        "wait_s": "Seconds to wait, 0-60, default 50; 0 returns at once.",
+        "max_chars_per_page": "Cut each page here, default 4000, at least 200."
+      },
       "operationId": "visionCreateCrawl",
       "method": "POST",
       "path": "/v1/vision/crawls",
@@ -335,7 +372,7 @@
       "name": "vision_act",
       "group": "core",
       "title": "Drive a browser",
-      "description": "Run browser actions in a real Chrome session in one call (navigate, click, type, key, scroll, select, wait, evaluate, screenshot, markdown) and return each action's result. Without session_id a session is created for this call and closed after it; keep_session: true keeps it and returns its id for the next call.",
+      "description": "Operate a web page in a real Chrome: open, click, type, press keys and read, all in one call. Only to read use vision_scrape, only for a picture render_screenshot. Returns each step's result, screenshots as images, and the page as Markdown. Stops at the first failed step, such as target_not_found, and says which. The browser closes afterwards unless keep_session is true; the answer has its session_id. Steps are real: forms are sent, orders placed.",
       "annotations": {
         "title": "Drive a browser",
         "readOnlyHint": false,
@@ -396,6 +433,14 @@
         },
         "additionalProperties": false
       },
+      "briefs": {
+        "session_id": "brs_ id of a browser that an earlier call kept open.",
+        "actions": "Each {kind, …}: navigate {url}, click or hover {target}, type {target?, text}, key {key: 'Enter'}, scroll {target}, select {target, value}, wait {ms}, evaluate {expression}, screenshot, markdown. target: {selector}, {text} or {role, name}.",
+        "continue_on_error": "true goes on after a failed step (default false).",
+        "url": "Page to open first.",
+        "profile": "Saved browser profile, to start signed in. Not with session_id.",
+        "keep_session": "true keeps the browser open for 10 minutes, for session_id (default false)."
+      },
       "operationId": "visionAct",
       "method": "POST",
       "path": "/v1/vision/sessions/{session_id}/act",
@@ -414,7 +459,7 @@
       "name": "parse_document",
       "group": "core",
       "title": "Parse a document",
-      "description": "Read a document to Markdown: a PDF's text layer, HTML, Markdown or plain text, from a URL, base64 data with its filename, an artifact (art_…) or a file in one of your sandboxes. Use it for a PDF that vision_scrape read, and for its tables and blocks. mode fast (the default here) reads text layers and native formats. Waits up to wait_s seconds; if the parse is still running, call again with job_id. Each page read bills one parse page.",
+      "description": "Read a PDF, HTML, Markdown or text document as Markdown, tables included. For web pages use vision_scrape, for text files in a sandbox sandbox_read_file. Other files are refused: save an Office file as PDF first. Scanned pages need mode auto or accurate, which answer capacity_unavailable when no GPU is available. At most 50 MiB; each page is billed. A job: if not done after wait_s, call again with its id as job_id.",
       "annotations": {
         "title": "Parse a document",
         "readOnlyHint": true,
@@ -531,6 +576,17 @@
         },
         "additionalProperties": false
       },
+      "briefs": {
+        "input": "{url}, {sandbox: 'sbx_…', path}, {artifact: 'art_…'} or {data: base64, up to 10 MiB, filename}. Not with job_id.",
+        "mode": "fast (default): text layer only; auto: scans too; accurate: a model reads all.",
+        "pages": "Only for PDFs, such as '1-5,9'; default all, at most 500.",
+        "formats": "Default ['markdown']; blocks gives each block with its position.",
+        "tables": "Tables in the text as markdown (default) or html.",
+        "headers_footers": "drop (default) or keep running headers and page numbers.",
+        "job_id": "prs_ id from an earlier call: waits, returns its text.",
+        "wait_s": "Seconds to wait, 0-60, default 50; 0 returns at once.",
+        "max_chars": "Cut the text here, default 100000, at least 1000."
+      },
       "operationId": "parseCreate",
       "method": "POST",
       "path": "/v1/parse",
@@ -563,7 +619,7 @@
       "name": "render_screenshot",
       "group": "core",
       "title": "Take a screenshot",
-      "description": "Capture a page (or one element, or the full page) in a warm browser, optionally styled with a background and window frame. Give url or html. Returns the image and a signed URL to it.",
+      "description": "Take a picture of a web page, one element of it, or your HTML; returns the image, its size and a signed URL that works for 24 hours. Works behind a sign-in too (auth). For text use vision_scrape, after clicks vision_act, for a recording render_video. Shows the first screen at 1440x900 by default, without cookie banners and chat widgets. An error page is captured too, with a note.",
       "annotations": {
         "title": "Take a screenshot",
         "readOnlyHint": true,
@@ -669,6 +725,20 @@
         },
         "additionalProperties": false
       },
+      "briefs": {
+        "url": "Page to capture, http or https; or give html.",
+        "html": "HTML to draw instead of url; it has no network access.",
+        "viewport": "{width: 320-3840, height: 240-2160} in CSS pixels, default 1440x900.",
+        "full_page": "true captures down to the page's end (default false).",
+        "target": "Only this element: {selector}, {text} or {role, name}.",
+        "wait_for_ms": "Extra wait once loaded, 0-10000, default 0.",
+        "theme": "Color scheme to ask the page for; auto (default): its own.",
+        "hide": "CSS selectors of elements to leave out.",
+        "style": "Omit for the plain page. Any object adds a frame and shadow: {background: 'midnight', frame: 'browser-dark'}.",
+        "format": "Default webp.",
+        "auth": "Sign in with stored secrets: {profile}, {login: {connection: 'conn_…'}} or {cookies: [{name, connection}]}.",
+        "include_image": "false returns only the URL and size (default true)."
+      },
       "operationId": "renderCreateScreenshot",
       "method": "POST",
       "path": "/v1/render/screenshots",
@@ -699,7 +769,7 @@
       "name": "render_video",
       "group": "core",
       "title": "Render a product video",
-      "description": "Record a product demo as MP4, GIF and a poster: beats of browser steps, or a goal the node plans them from, with optional narration. Waits up to wait_s seconds and returns the poster; if still rendering, call again with job_id.",
+      "description": "Record a demo video of a web page with cursor, voice and captions. Give source and beats (steps and spoken lines) or goal (a model reads the page and finds the steps itself). For a still picture use render_screenshot, to operate a page vision_act. Steps really happen on the page. Returns signed file URLs and the poster image. A job, often longer than one call: call again with its id as job_id. Billed per second of video; files last 7 days, longer with alias.",
       "annotations": {
         "title": "Render a product video",
         "readOnlyHint": false,
@@ -959,7 +1029,7 @@
               }
             },
             "additionalProperties": false,
-            "description": "Captions from the narration, for example {burn_in: 'karaoke', sidecars: ['vtt']}. Omit for static burned-in captions and a WebVTT file, {burn_in: 'none'} for the file only."
+            "description": "Captions from the narration, for example {burn_in: 'karaoke', sidecars: ['vtt']}. Omit for burned-in captions (karaoke, or static when the video is silent) and a WebVTT file, {burn_in: 'none'} for the file only."
           },
           "style": {
             "type": "object",
@@ -1027,6 +1097,20 @@
         },
         "additionalProperties": false
       },
+      "briefs": {
+        "source": "Where it starts: {url}, {sandbox: 'sbx_…', port, path?} or {app: its address label}. Not with job_id.",
+        "goal": "What to show, in one sentence, instead of beats; public pages only.",
+        "alias": "Lasting name (a-z, 0-9, -) for the newest video made with it.",
+        "beats": "[{say: 'Open billing.', do: [{kind: 'click', target: {text: 'Billing'}}]}]. Kinds: navigate {url}, click, hover, type {text}, key {key}, scroll, select {target, value}, wait.",
+        "voice": "Default {model: 'kokoro-82m', voice: 'af_heart'}.",
+        "captions": "{burn_in: 'karaoke' | 'static' | 'none', sidecars: ['vtt', 'srt']}; by default drawn into the picture, plus a vtt file.",
+        "style": "Preset names: {background, frame, cursor, captions, click_effect}.",
+        "viewport": "{width, height} of the page in CSS pixels, default 1440 wide.",
+        "formats": "Default ['mp4', 'poster'].",
+        "job_id": "vid_ id from an earlier call: waits, returns its files.",
+        "wait_s": "Seconds to wait, 0-60, default 50; 0 returns at once.",
+        "include_poster": "false leaves out the poster image (default true)."
+      },
       "operationId": "renderCreateVideo",
       "method": "POST",
       "path": "/v1/render/videos",
@@ -1057,7 +1141,7 @@
       "name": "sandbox_create",
       "group": "core",
       "title": "Create a sandbox",
-      "description": "Start an isolated sandbox (the base template has Ubuntu 24.04, Python 3.12, Node 24 and git). It stops after timeout_s seconds. Use sandbox_exec, sandbox_read_file and sandbox_write_file on its id.",
+      "description": "Start an isolated Linux machine to run code, builds or untrusted files in; returns its sbx_ id, size and end time. It has Ubuntu 24.04, Python 3.12, Node 24, git and internet access. Use the id with sandbox_exec, sandbox_write_file and sandbox_read_file, for many calls. It stops after timeout_s (300 by default) and its files are gone: set enough time, copy results out, and call sandbox_delete when done, since it is billed while it runs. For web pages use vision_scrape.",
       "annotations": {
         "title": "Create a sandbox",
         "readOnlyHint": false,
@@ -1116,6 +1200,17 @@
         },
         "additionalProperties": false
       },
+      "briefs": {
+        "template": "Name or tpl_ id, default base.",
+        "snapshot": "snap_ id to start from instead of a template.",
+        "vcpu": "CPUs, default the template's, at most your plan's.",
+        "memory_mib": "Memory in MiB, from 128, default the template's, at most your plan's.",
+        "timeout_s": "Lifetime in seconds, 10-86400, default 300, at most your plan's.",
+        "env": "{NAME: 'value'}; put passwords and keys in secrets.",
+        "secrets": "{NAME: 'value'} or {NAME: {connection: 'conn_…', field?}}; never in answers or logs, but code inside can read them.",
+        "egress": "{mode: 'public'} (default), {mode: 'allowlist', allow: ['*.github.com']} or {mode: 'deny'}. allow works only with mode allowlist.",
+        "metadata": "Your own {key: 'value'} notes, up to 16."
+      },
       "operationId": "sandboxesCreateSandbox",
       "method": "POST",
       "path": "/v1/sandboxes",
@@ -1134,7 +1229,7 @@
       "name": "sandbox_exec",
       "group": "core",
       "title": "Run a command in a sandbox",
-      "description": "Run a shell command (a string, run with /bin/sh -c) or an argv array in a sandbox and return its exit code, stdout and stderr. background: true returns at once with the process.",
+      "description": "Run a shell command in a sandbox; returns exit code, stdout and stderr, as an error if the code isn't 0. Waits 30 seconds by default, 60 at most, then kills it. For anything longer, and for servers, set background: true: it returns the process id at once, and the command runs until it ends or the sandbox stops. Redirect that output to a file and read it with sandbox_read_file. Create files with sandbox_write_file. Files stay between calls; cd and variables don't.",
       "annotations": {
         "title": "Run a command in a sandbox",
         "readOnlyHint": false,
@@ -1198,6 +1293,16 @@
         "required": ["sandbox_id", "cmd"],
         "additionalProperties": false
       },
+      "briefs": {
+        "sandbox_id": "sbx_ id from sandbox_create.",
+        "cmd": "Shell line (/bin/sh -c), or [program, argument, …] without a shell.",
+        "cwd": "Default /workspace.",
+        "env": "{NAME: 'value'}, for this command only.",
+        "stdin": "Text for its standard input.",
+        "timeout_ms": "Default 30000, at most 60000; in background no limit by default.",
+        "background": "true returns at once and lets it run (default false).",
+        "user": "user (default), or root to install system packages."
+      },
       "operationId": "sandboxesExec",
       "method": "POST",
       "path": "/v1/sandboxes/{sandbox_id}/exec",
@@ -1216,7 +1321,7 @@
       "name": "sandbox_read_file",
       "group": "core",
       "title": "Read a file in a sandbox",
-      "description": "Read a file from a sandbox (UTF-8 text, or base64 for binary), or list a directory with list: true.",
+      "description": "Read a text file from a sandbox, or list a folder (type, size, path) with list: true. Better than cat in sandbox_exec, which cuts at 60,000 characters. Text over max_chars is cut with a note; raise it, or read parts with sed in sandbox_exec. Binary files come as base64. For PDFs use parse_document. A missing path fails with file_not_found.",
       "annotations": {
         "title": "Read a file in a sandbox",
         "readOnlyHint": true,
@@ -1250,6 +1355,12 @@
         "required": ["sandbox_id", "path"],
         "additionalProperties": false
       },
+      "briefs": {
+        "sandbox_id": "sbx_ id from sandbox_create.",
+        "path": "Absolute, such as /workspace/main.py.",
+        "list": "true lists the folder at path (default false).",
+        "max_chars": "Cut the text here, default 100000, at least 1000."
+      },
       "operationId": "sandboxesReadFile",
       "method": "GET",
       "path": "/v1/sandboxes/{sandbox_id}/files",
@@ -1279,7 +1390,7 @@
       "name": "sandbox_write_file",
       "group": "core",
       "title": "Write a file in a sandbox",
-      "description": "Write a file in a sandbox, replacing it if it exists; parent directories are created.",
+      "description": "Write a file in a sandbox: creates missing folders and replaces an existing file whole, so read it first to keep parts. To append or change one line use sandbox_exec; for new files this is better than echo there, since nothing needs quoting. Returns the size and path.",
       "annotations": {
         "title": "Write a file in a sandbox",
         "readOnlyHint": false,
@@ -1319,6 +1430,13 @@
         "required": ["sandbox_id", "path", "content"],
         "additionalProperties": false
       },
+      "briefs": {
+        "sandbox_id": "sbx_ id from sandbox_create.",
+        "path": "Absolute, such as /workspace/main.py.",
+        "mode": "Octal permissions of a new file, default 0644.",
+        "content": "The whole file, at most 64 MiB.",
+        "encoding": "utf8 (default), or base64 for binary content."
+      },
       "operationId": "sandboxesWriteFile",
       "method": "PUT",
       "path": "/v1/sandboxes/{sandbox_id}/files",
@@ -1346,7 +1464,7 @@
       "name": "sandbox_delete",
       "group": "core",
       "title": "Delete a sandbox",
-      "description": "Stop a sandbox and destroy its memory and disk. Its snapshots are kept.",
+      "description": "Stop a sandbox for good and destroy its files and memory; this can't be undone. Copy out what you need with sandbox_read_file first. Call it when all work is done, not between commands: it is billed until it stops, by itself only at timeout_s. Returns its id and final status.",
       "annotations": {
         "title": "Delete a sandbox",
         "readOnlyHint": false,
@@ -1366,6 +1484,9 @@
         "required": ["sandbox_id"],
         "additionalProperties": false
       },
+      "briefs": {
+        "sandbox_id": "sbx_ id from sandbox_create."
+      },
       "operationId": "sandboxesDeleteSandbox",
       "method": "DELETE",
       "path": "/v1/sandboxes/{sandbox_id}",
@@ -1384,7 +1505,7 @@
       "name": "routine_run",
       "group": "core",
       "title": "Run a routine",
-      "description": "Start a run of a published routine (by name or rtn_ id) with an input object and wait up to wait_s seconds for its output; if it is still running, call again with job_id.",
+      "description": "Run a routine, a multi-step workflow the user's team has published; returns its status, steps and output. The name comes from the user: no tool here lists routines, so ask. For one call to a service use actions_call. Steps can send messages or change data, so start it once. A job: if not done after wait_s, call again with its id as job_id, which starts nothing new. Errors: routine_not_found, and run_input_invalid, which names the wrong or missing input.",
       "annotations": {
         "title": "Run a routine",
         "readOnlyHint": false,
@@ -1418,6 +1539,13 @@
         },
         "additionalProperties": false
       },
+      "briefs": {
+        "routine": "Its name or rtn_ id. Not with job_id.",
+        "input": "{name: value} for the routine's inputs; its defaults fill the rest.",
+        "version": "A number or ver_ id, default the active version.",
+        "job_id": "run_ id from an earlier call: waits, returns its result.",
+        "wait_s": "Seconds to wait, 0-60, default 50; 0 returns at once."
+      },
       "operationId": "routinesCreateRun",
       "method": "POST",
       "path": "/v1/routines/{routine}/runs",
@@ -1448,7 +1576,7 @@
       "name": "actions_search",
       "group": "core",
       "title": "Search catalog actions",
-      "description": "Find catalog actions (GitHub, Slack, Linear, Notion, HTTP and more) by what they do. Returns refs to pass to actions_describe (for the input schema) and actions_call. kind=trigger finds triggers for routines instead.",
+      "description": "Find actions in other services (GitHub, Slack, Linear, Notion and more), best match first. Then get an action's inputs with actions_describe and run it with actions_call. Returns a line per action: ref, read or write, what it does. No result without filters means the catalog has none: don't use an unrelated one. For public web pages use vision_scrape. kind trigger finds events that start a routine; actions_call can't run those.",
       "annotations": {
         "title": "Search catalog actions",
         "readOnlyHint": true,
@@ -1487,6 +1615,13 @@
         "required": ["q"],
         "additionalProperties": false
       },
+      "briefs": {
+        "q": "What it should do, such as 'create a github issue'.",
+        "pack": "Full id only, the start of a ref: io.b3os/github; 'github' finds nothing.",
+        "effects": "Only this class; irreversible can't be undone, pure only computes.",
+        "kind": "action (default), trigger (events that start a routine) or any.",
+        "limit": "Most results, 1-50, default 10."
+      },
       "operationId": "actionsSearch",
       "method": "GET",
       "path": "/v1/actions/search",
@@ -1521,7 +1656,7 @@
       "name": "actions_describe",
       "group": "core",
       "title": "Describe an action",
-      "description": "Get an action's input and output JSON Schemas, effect class and the connections it needs.",
+      "description": "Get an action's input JSON Schema, whether it reads or writes, and the connections it uses, with the keys that actions_call's connections takes. Call it before actions_call unless you already know the input fields; it runs nothing. An unknown ref fails with pack_not_found or action_not_found.",
       "annotations": {
         "title": "Describe an action",
         "readOnlyHint": true,
@@ -1537,6 +1672,9 @@
         },
         "required": ["ref"],
         "additionalProperties": false
+      },
+      "briefs": {
+        "ref": "From actions_search, such as io.b3os/github/create-issue@1."
       },
       "operationId": "actionsDescribe",
       "method": "GET",
@@ -1560,7 +1698,7 @@
       "name": "actions_call",
       "group": "core",
       "title": "Call an action",
-      "description": "Run a catalog action with an input object. Credentials come from your stored connections (vault), never from arguments; name one per connection key in connections when you have several.",
+      "description": "Run one action in another service, such as adding a GitHub comment; returns its output as JSON. Get ref from actions_search and the input fields from actions_describe if you don't have them. Credentials come from the user's stored connections, never from input; a missing one answers connection_required with a link to add it. Writes are real: don't repeat a call that may have worked, such as one that timed out.",
       "annotations": {
         "title": "Call an action",
         "readOnlyHint": false,
@@ -1591,6 +1729,12 @@
         },
         "required": ["ref"],
         "additionalProperties": false
+      },
+      "briefs": {
+        "ref": "From actions_search, such as io.b3os/github/create-issue@1.",
+        "input": "{field: value}, as the schema from actions_describe says.",
+        "connections": "{key: 'conn_…'} to pick one, by key from actions_describe; default the newest.",
+        "timeout_ms": "100-60000, default the action's own."
       },
       "operationId": "actionsCall",
       "method": "POST",
@@ -2416,6 +2560,80 @@
       "queryDefaults": {}
     },
     {
+      "name": "gpu_sandbox_create",
+      "group": "sandboxes",
+      "title": "Create a sandbox with a GPU",
+      "description": "Start a sandbox with a whole NVIDIA GPU, its driver running, for CUDA work: training, inference, rendering. Its vCPUs, memory and disk come with the GPU. Use sandbox_exec and the file tools on its id; run nvidia-smi to see the GPU. It may answer with status starting: wait until it is running. It cannot be paused, snapshotted or forked, so copy results out or keep them on a volume. A GPU is scarce: call sandbox_delete as soon as the work is done. Without egress it reaches model hubs and package indexes only.",
+      "annotations": {
+        "title": "Create a sandbox with a GPU",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "gpu": {
+            "type": "object",
+            "required": ["class"],
+            "description": "A whole GPU for the life of the sandbox, in preview: `404 feature_not_enabled` while it is off for your organization.",
+            "properties": {
+              "class": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "description": "The kind of GPU. One that is not offered is `422 gpu_class_unknown`, with the..."
+              }
+            },
+            "additionalProperties": false
+          },
+          "template": {
+            "type": "string",
+            "default": "base",
+            "description": "Template name or `tpl_` ID: a node template (`GET /v1/sandboxes/templates`) or one of your project's image templates (an image's `template`, or its `name`."
+          },
+          "timeout_s": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 86400,
+            "default": 300,
+            "description": "Lifetime in seconds from creation (or from the last `POST …/timeout`), capped by your plan."
+          },
+          "env": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Environment variables. Returned as given; put credentials in `secrets`."
+          },
+          "egress": {
+            "type": "object",
+            "description": "Where sandbox traffic may go, enforced by the node's egress guard. `public` (default): any public internet address."
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Up to 16 string key-value pairs for your own use."
+          }
+        },
+        "required": ["gpu"],
+        "additionalProperties": false
+      },
+      "operationId": "sandboxesCreateSandbox",
+      "method": "POST",
+      "path": "/v1/sandboxes",
+      "scope": "sandboxes:write",
+      "servedBy": "node",
+      "stage": "preview",
+      "flag": "sandboxes.gpu",
+      "pathParams": [],
+      "queryParams": [],
+      "body": "json",
+      "bodyFields": ["gpu", "template", "timeout_s", "env", "egress", "metadata"],
+      "rawFields": [],
+      "toolArgs": [],
+      "bodyDefaults": {},
+      "queryDefaults": {}
+    },
+    {
       "name": "desktop_create",
       "group": "desktop",
       "title": "Create a desktop",
@@ -3221,6 +3439,9 @@
           }
         },
         "additionalProperties": false
+      },
+      "briefs": {
+        "wait_s": "Seconds to wait, 0-60, default 50; 0 returns at once."
       },
       "operationId": "visionCreateBatch",
       "method": "POST",
@@ -5327,6 +5548,9 @@
         },
         "additionalProperties": false
       },
+      "briefs": {
+        "wait_s": "Seconds to wait, 0-60, default 50; 0 returns at once."
+      },
       "operationId": "renderCreateVideo",
       "method": "POST",
       "path": "/v1/render/videos",
@@ -6070,6 +6294,9 @@
           }
         },
         "additionalProperties": false
+      },
+      "briefs": {
+        "wait_s": "Seconds to wait, 0-60, default 50; 0 returns at once."
       },
       "operationId": "renderRestyleVideo",
       "method": "POST",
@@ -6974,6 +7201,9 @@
           }
         },
         "additionalProperties": false
+      },
+      "briefs": {
+        "wait_s": "Seconds to wait, 0-60, default 50; 0 returns at once."
       },
       "operationId": "agentsSendMessage",
       "method": "POST",

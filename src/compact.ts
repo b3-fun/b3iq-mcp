@@ -5,10 +5,13 @@
 // The compact listing keeps what picks a tool and shapes a call:
 //   - the tool's name, title and description, unchanged;
 //   - every top-level argument with its type, enum and requiredness;
-//   - for an object or array argument, the first sentence of its description (where the table gives its shape by
-//     example, such as render_video's beats) and its required fields; not its nested properties;
+//   - its `brief`: a short text written for this list, with the tool's own default and limits, and the shape
+//     of an object or array argument. gen-table.mjs refuses a core tool that has an argument without one. Until then
+//     scalar arguments had no text here, so an agent (and every directory that rates the list) saw bare names;
+//   - an object argument's required fields, not its nested properties; without a brief (opt-in toolsets), the first
+//     sentence of an object or array argument's description;
 //   - for an array, its items' type and enum.
-// Left out: scalar arguments' prose, defaults, patterns, bounds, formats and nested properties. The full schema still
+// Left out: the full descriptions, defaults, patterns, bounds, formats and nested properties. The full schema still
 // checks every call, and a refused call quotes the full description of each argument it names (detailFor, used by
 // server.ts). `detail: "full"` (`?detail=full` on /mcp, `--detail full` or B3IQ_MCP_DETAIL=full on stdio) lists the
 // full schemas.
@@ -64,7 +67,7 @@ function items(schema: unknown): unknown {
 }
 
 /** One top-level argument in the compact listing. */
-function argument(schema: unknown): unknown {
+function argument(schema: unknown, brief: string | undefined): unknown {
   if (!isObj(schema)) return schema;
   const out: Obj = {};
   if (schema.type !== undefined) out.type = Array.isArray(schema.type) ? Object.freeze([...schema.type]) : schema.type;
@@ -74,28 +77,34 @@ function argument(schema: unknown): unknown {
   if (schema.items !== undefined) out.items = items(schema.items);
   for (const k of ["oneOf", "anyOf"] as const)
     if (Array.isArray(schema[k])) out[k] = Object.freeze((schema[k] as unknown[]).map(items));
-  if (isComposite(schema) && out.enum === undefined && typeof schema.description === "string") {
+  if (brief) out.description = brief;
+  else if (isComposite(schema) && out.enum === undefined && typeof schema.description === "string") {
     out.description = firstSentence(schema.description);
   }
   return Object.freeze(out);
 }
 
-const compactCache = new WeakMap<Obj, Obj>();
+type Briefs = Readonly<Record<string, string>>;
+const NO_BRIEFS: Briefs = Object.freeze({});
+const compactCache = new WeakMap<Obj, { briefs: Briefs; out: Obj }>();
 
-/** The compact form of a tool's input schema (memoized and frozen by schema object identity). */
-export function compactSchema(schema: Obj): Obj {
+/**
+ * The compact form of a tool's input schema with its arguments' `briefs` (memoized and frozen by the identity of
+ * both).
+ */
+export function compactSchema(schema: Obj, briefs: Briefs = NO_BRIEFS): Obj {
   const cached = compactCache.get(schema);
-  if (cached) return cached;
+  if (cached?.briefs === briefs) return cached.out;
   const out: Obj = { type: schema.type ?? "object" };
   if (isObj(schema.properties)) {
     out.properties = Object.freeze(
-      Object.fromEntries(Object.entries(schema.properties).map(([k, v]) => [k, argument(v)])),
+      Object.fromEntries(Object.entries(schema.properties).map(([k, v]) => [k, argument(v, briefs[k])])),
     );
   }
   if (Array.isArray(schema.required) && schema.required.length) out.required = Object.freeze([...schema.required]);
   if (schema.additionalProperties === false) out.additionalProperties = false;
   Object.freeze(out);
-  compactCache.set(schema, out);
+  compactCache.set(schema, { briefs, out });
   return out;
 }
 
