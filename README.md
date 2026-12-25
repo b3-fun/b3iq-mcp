@@ -1,3 +1,5 @@
+<img src="https://b3iq.org/brand/kit/b3iq-app-icon-256.png" alt="B3IQ" width="80" height="80">
+
 # B3IQ MCP server
 
 Gives your coding agent tools that run on B3IQ instead of your computer: isolated sandboxes for code, real browsers for web pages, screenshots and product videos, and actions in other services.
