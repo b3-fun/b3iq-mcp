@@ -1,0 +1,60 @@
+{
+  "name": "@b3iq/mcp",
+  "version": "0.3.12",
+  "mcpName": "org.b3iq/platform",
+  "description": "The B3IQ Platform MCP server over stdio (b3iq-mcp), and the shared MCP tool table both Platform MCP servers serve: browsers, render, infer, sandboxes, routines and actions as tools.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.3"
+  },
+  "bin": {
+    "b3iq-mcp": "./bin/b3iq-mcp.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./table": {
+      "types": "./dist/table.d.ts",
+      "default": "./dist/table.js"
+    },
+    "./table.json": "./table/table.json",
+    "./tools": {
+      "types": "./dist/tools.d.ts",
+      "default": "./dist/tools.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist",
+    "src",
+    "table",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "start": "node bin/b3iq-mcp.js"
+  },
+  "dependencies": {
+    "@b3iq/sdk": "0.3.12"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3"
+  },
+  "homepage": "https://docs.b3iq.org/sdks/mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/b3-fun/b3iq-mcp.git"
+  },
+  "bugs": "https://github.com/b3-fun/b3iq-mcp/issues"
+}
