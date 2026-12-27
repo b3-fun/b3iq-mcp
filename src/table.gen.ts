@@ -1658,7 +1658,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     },
     briefs: {
       q: "What it should do, such as 'create a github issue'.",
-      pack: "Full id only, the start of a ref: io.b3os/github; 'github' finds nothing.",
+      pack: "Only this pack, by id (io.b3os/github, the start of a ref) or short name (github).",
       effects: "Only this class; irreversible can't be undone, pure only computes.",
       kind: "action (default), trigger (events that start a routine) or any.",
       limit: "Most results, 1-50, default 10.",
@@ -5545,7 +5545,8 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
         },
         egress: {
           type: "object",
-          description: "The copy's egress (`public`, `allowlist` with `allow`, or `deny`); without it, the source's.",
+          description:
+            "The copy's egress (`public`, `allowlist` with `allow`, or `deny`); without it, the source's. Hosts in `allow` with another mode are refused (`400`).",
           required: ["mode"],
           properties: {
             mode: {
