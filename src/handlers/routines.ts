@@ -318,7 +318,7 @@ export function routineToolFromDefinition(routine: Obj, version: Obj): RoutineTo
     title: `Routine ${name}`,
     description: `${text} ${ROUTINE_TOOL_WAIT}`,
     inputSchema: schema,
-    annotations: { title: `Routine ${name}`, readOnlyHint: false, openWorldHint: true },
+    annotations: { title: `Routine ${name}`, readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     routine: name,
   };
 }

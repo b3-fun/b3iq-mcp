@@ -24,7 +24,7 @@ export const LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-
 const META_VERSION = "io.modelcontextprotocol/protocolVersion";
 const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
 
-export const SERVER_INFO = { name: "b3iq", title: "B3IQ", version: "0.3.14" };
+export const SERVER_INFO = { name: "b3iq", title: "B3IQ", version: "0.3.15" };
 const icon = (size: number) => ({
   src: `https://b3iq.org/brand/kit/b3iq-app-icon-${size}.png`,
   mimeType: "image/png",

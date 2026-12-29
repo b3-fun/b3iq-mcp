@@ -377,6 +377,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Drive a browser",
       readOnlyHint: false,
+      destructiveHint: true,
       openWorldHint: true,
     },
     inputSchema: {
@@ -790,6 +791,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Render a product video",
       readOnlyHint: false,
+      destructiveHint: true,
       openWorldHint: true,
     },
     inputSchema: {
@@ -1549,6 +1551,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Run a routine",
       readOnlyHint: false,
+      destructiveHint: true,
       openWorldHint: true,
     },
     inputSchema: {
@@ -1745,6 +1748,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Call an action",
       readOnlyHint: false,
+      destructiveHint: true,
       openWorldHint: true,
     },
     inputSchema: {
@@ -4373,6 +4377,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Signal a routine run",
       readOnlyHint: false,
+      destructiveHint: true,
       openWorldHint: false,
     },
     inputSchema: {
@@ -5571,8 +5576,6 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     path: "/v1/apps/{app}/deploys",
     scope: "sandboxes:write",
     servedBy: "edge",
-    stage: "preview",
-    flag: "platform.deploy_from_sandbox",
     pathParams: ["app"],
     queryParams: [],
     body: "json",
@@ -5591,6 +5594,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Render an agent's turn as a video",
       readOnlyHint: false,
+      destructiveHint: false,
       openWorldHint: true,
     },
     inputSchema: {
@@ -6056,6 +6060,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Take a design-review set",
       readOnlyHint: false,
+      destructiveHint: false,
       openWorldHint: true,
     },
     inputSchema: {
@@ -6303,6 +6308,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Restyle a video",
       readOnlyHint: false,
+      destructiveHint: false,
       openWorldHint: false,
     },
     inputSchema: {
@@ -6765,6 +6771,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "HTTP request with a vault connection",
       readOnlyHint: false,
+      destructiveHint: true,
       openWorldHint: true,
     },
     inputSchema: {
@@ -6868,6 +6875,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Create a listener",
       readOnlyHint: false,
+      destructiveHint: false,
       openWorldHint: true,
     },
     inputSchema: {
@@ -7035,6 +7043,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Update a listener",
       readOnlyHint: false,
+      destructiveHint: true,
       idempotentHint: true,
       openWorldHint: false,
     },
@@ -7196,6 +7205,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Send events to a listener",
       readOnlyHint: false,
+      destructiveHint: true,
       openWorldHint: false,
     },
     inputSchema: {
@@ -7250,6 +7260,7 @@ export const MCP_TOOLS: readonly McpTableTool[] = [
     annotations: {
       title: "Test a listener",
       readOnlyHint: false,
+      destructiveHint: true,
       openWorldHint: false,
     },
     inputSchema: {
